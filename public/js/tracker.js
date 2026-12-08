@@ -1,6 +1,7 @@
 // Offer status tracker. Campaign id comes from the URL: /tracker/<campaign id>
 const CID = (location.pathname.split('/').filter(Boolean)[1] || '').trim().toUpperCase();
-let lastUpi = '', cached = null, histOpen = false, cur = { mode: 'status', key: '' };
+let lastUpi = '', cached = null, histOpen = false, cur = { mode: 'status', key: '' }, total = 0;
+const openLbl = () => '🕑 View Previous Records' + (total > 1 ? ' (' + total + ')' : '');
 const show = (id, on, disp) => { $(id).style.display = on ? (disp || 'block') : 'none'; };
 const IST = d => {
   if (!d) return 'N/A';
@@ -62,42 +63,52 @@ async function search() {
   if (!upi) return alert('Please enter a valid UPI ID.');
   ctx(); sHello();
   show('ld', true); show('err', false); show('res', false); show('back', false); show('hlist', false); show('hchip', false);
-  lastUpi = upi; cached = null; histOpen = false; cur = { mode: 'status', key: '' }; $('hlabel').textContent = '🕑 View Previous Entries';
+  lastUpi = upi; cached = null; histOpen = false; cur = { mode: 'status', key: '' }; total = 0; show('hhint', false); $('hlabel').textContent = openLbl();
   try {
     const r = await api('/api/tracker/status', { method: 'POST', body: { upi, cid: CID } });
     show('ld', false);
-    if (r.found) { renderRecord(r); sFound(); show('hchip', true); }
+    if (r.found) { total = r.attemptCount || 1; renderRecord(r); sFound(); showChip(r); }
     else { $('err').innerHTML = '<strong>No records</strong> found for this UPI ID under this offer. Please check the spelling or try again later.'; show('err', true); sSad(); }
   } catch (e) {
     show('ld', false); $('err').innerHTML = '<strong>' + esc(e.status === 429 ? 'Too many tries.' : 'Error:') + '</strong> ' + esc(e.message); show('err', true); sSad();
   }
 }
 
+// Previous-records button: shown only when this UPI has more than one record for this offer
+function showChip(r) {
+  const many = total > 1;
+  $('hlabel').textContent = openLbl();
+  show('hchip', many);
+  $('hhint').textContent = 'You have ' + total + ' records for this offer. Showing ' + (r.isLatest ? 'your latest record' : 'the record with the most progress') + '. Tap below to see all of them.';
+  show('hhint', many);
+}
+const tagHtml = x => (x.isBest ? '<span class="tg best">Best Progress</span>' : '') + (x.isLatest ? '<span class="tg latest">Latest</span>' : '');
+
 function listHtml(a) {
-  $('hcount').textContent = a.length + (a.length === 1 ? ' entry' : ' entries');
+  $('hcount').textContent = a.length + (a.length === 1 ? ' record' : ' records');
   $('hrows').innerHTML = a.map((x, i) => {
     const st = String(x.overallStatus || 'PENDING').toUpperCase();
-    return '<div class="arow" style="animation-delay:' + (i * 60) + 'ms" data-i="' + i + '"><div class="l"><div class="c">' + esc(x.campaign || 'N/A') + '</div><div class="d">' + esc(IST(x.clickAt)) + (x.payout && x.payout.amount > 0 ? ' • ' + esc(inr(x.payout.amount)) : '') + '</div></div><div class="pill2 ' + st.toLowerCase() + '">' + esc(st) + '</div></div>';
+    return '<div class="arow" style="animation-delay:' + (i * 60) + 'ms" data-i="' + i + '"><div class="l"><div class="c">Record ' + (a.length - i) + tagHtml(x) + '</div><div class="d">' + esc(IST(x.clickAt)) + (x.payout && x.payout.amount > 0 ? ' • ' + esc(inr(x.payout.amount)) : '') + '</div></div><div class="pill2 ' + st.toLowerCase() + '">' + esc(st) + '</div></div>';
   }).join('');
 }
 async function toggleHistory() {
-  if (histOpen) { show('hlist', false); histOpen = false; $('hlabel').textContent = '🕑 View Previous Entries'; return; }
+  if (histOpen) { show('hlist', false); histOpen = false; $('hlabel').textContent = openLbl(); return; }
   if (!cached) {
     show('hld', true);
-    try { const r = await api('/api/tracker/history', { method: 'POST', body: { upi: lastUpi } }); cached = r.attempts || []; }
-    catch (e) { show('hld', false); $('hrows').innerHTML = '<div class="nohist">' + esc(e.message || 'Could not load previous entries.') + '</div>'; $('hcount').textContent = ''; show('hlist', true); histOpen = true; return; }
+    try { const r = await api('/api/tracker/history', { method: 'POST', body: { upi: lastUpi, cid: CID } }); cached = r.attempts || []; }
+    catch (e) { show('hld', false); $('hrows').innerHTML = '<div class="nohist">' + esc(e.message || 'Could not load previous records.') + '</div>'; $('hcount').textContent = ''; show('hlist', true); histOpen = true; return; }
     show('hld', false);
   }
-  if (cached.length) listHtml(cached); else { $('hrows').innerHTML = '<div class="nohist">No previous entries found for this UPI.</div>'; $('hcount').textContent = ''; }
-  show('hlist', true); histOpen = true; $('hlabel').textContent = '▲ Hide Previous Entries';
+  if (cached.length) listHtml(cached); else { $('hrows').innerHTML = '<div class="nohist">No previous records found for this offer.</div>'; $('hcount').textContent = ''; }
+  show('hlist', true); histOpen = true; $('hlabel').textContent = '▲ Hide Previous Records';
 }
 $('hrows').addEventListener('click', e => {
   const row = e.target.closest('.arow'); if (!row || !cached) return;
   const picked = cached[Number(row.dataset.i)]; cur = { mode: 'hist', key: picked.clickAt + '|' + picked.campaignId };
-  renderRecord(picked); show('hlist', false); histOpen = false; $('hlabel').textContent = '🕑 View Previous Entries'; show('back', true);
+  renderRecord(picked); show('hhint', false); show('hlist', false); histOpen = false; $('hlabel').textContent = openLbl(); show('back', true);
   $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-$('backGo').addEventListener('click', () => { show('back', false); if (cached) { listHtml(cached); show('hlist', true); histOpen = true; $('hlabel').textContent = '▲ Hide Previous Entries'; } });
+$('backGo').addEventListener('click', () => { show('back', false); if (cached) { listHtml(cached); show('hlist', true); histOpen = true; $('hlabel').textContent = '▲ Hide Previous Records'; } });
 $('hchip').addEventListener('click', toggleHistory);
 
 // Refresh the record that is on screen without reloading the page
@@ -106,14 +117,14 @@ async function refreshNow() {
   $('rbtn').disabled = true; $('rbtn').classList.add('spinning'); $('rtxt').textContent = 'Updating...';
   try {
     if (cur.mode === 'hist') {
-      const r = await api('/api/tracker/history', { method: 'POST', body: { upi: lastUpi } });
+      const r = await api('/api/tracker/history', { method: 'POST', body: { upi: lastUpi, cid: CID } });
       cached = r.attempts || [];
       const again = cached.find(a => a.clickAt + '|' + a.campaignId === cur.key);
       if (again) renderRecord(again, true);
     } else {
       const r = await api('/api/tracker/status', { method: 'POST', body: { upi: lastUpi, cid: CID } });
-      cached = null; if (histOpen) { show('hlist', false); histOpen = false; $('hlabel').textContent = '🕑 View Previous Entries'; }
-      if (r.found) renderRecord(r, true);
+      cached = null; if (histOpen) { show('hlist', false); histOpen = false; $('hlabel').textContent = openLbl(); }
+      if (r.found) { total = r.attemptCount || 1; renderRecord(r, true); showChip(r); }
     }
     tone(1180, 0, .06, 'sine', .028);
   } catch (e) { $('rmsg').className = 'rmsg bad'; $('rmsg').textContent = e.status === 429 ? 'Too many refreshes. Please wait a few minutes.' : (e.message || 'Could not refresh. Try again.'); }

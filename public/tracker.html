@@ -26,8 +26,12 @@
 .spin{width:30px;height:30px;margin:0 auto 8px;border-radius:50%;border:3px solid rgba(10,26,92,.15);border-top-color:var(--green);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .ld{display:none;text-align:center;margin:20px 0 4px;font-size:12.5px;font-weight:700;color:var(--mute)}
-.chip{display:none;text-align:center;margin-top:14px}
-.chip span,.back span{display:inline-block;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink);padding:8px 16px;border-radius:999px;border:1.5px solid var(--ink);background:#fff}
+.chip{display:none;text-align:center;margin-top:8px}
+.chip span{display:block;cursor:pointer;font-size:13px;font-weight:800;color:#fff;padding:12px 16px;border-radius:14px;border:1.5px solid var(--ink);background:var(--ink)}
+.back span{display:inline-block;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink);padding:8px 16px;border-radius:999px;border:1.5px solid var(--ink);background:#fff}
+.hhint{margin-top:14px;text-align:center;font-size:12px;font-weight:600;line-height:1.45;color:var(--mute)}
+.tg{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;border:1px solid}
+.tg.best{background:rgba(93,179,43,.15);border-color:var(--green-d);color:var(--green-d)}.tg.latest{background:#EEF1FF;border-color:var(--ink);color:var(--ink)}
 .back{display:none;text-align:center;margin-top:12px}
 .ahead{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}.ahead h4{font-size:13px;font-weight:800}.ahead small{font-size:11px;font-weight:700;color:var(--mute)}
 .arow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:14px;background:#fff;border:1px solid var(--line);cursor:pointer;animation:rise .4s both}
@@ -56,7 +60,7 @@
 
  <div id="ld" class="ld"><div class="spin"></div>Searching...</div>
  <div id="err" class="err" style="display:none"></div>
- <div id="back" class="back"><span id="backGo">← Back to All Entries</span></div>
+ <div id="back" class="back"><span id="backGo">← Back to Previous Records</span></div>
 
  <div id="res" style="display:none">
   <div class="tcard">
@@ -75,9 +79,10 @@
   <div class="tcard"><div class="ptitle">Campaign Progress</div><div id="goals" class="prow"></div></div>
  </div>
 
- <div id="hchip" class="chip"><span id="hlabel">🕑 View Previous Entries</span></div>
- <div id="hld" class="ld">Loading your previous entries...</div>
- <div id="hlist" style="display:none"><div class="ahead"><h4>🕑 Previous Entries</h4><small id="hcount"></small></div><div id="hrows"></div></div>
+ <div id="hhint" class="hhint" style="display:none"></div>
+ <div id="hchip" class="chip"><span id="hlabel">🕑 View Previous Records</span></div>
+ <div id="hld" class="ld">Loading your previous records...</div>
+ <div id="hlist" style="display:none"><div class="ahead"><h4>🕑 Previous Records</h4><small id="hcount"></small></div><div id="hrows"></div></div>
  <div class="trust">Only your own progress and payout are shown.</div>
 </div>
 

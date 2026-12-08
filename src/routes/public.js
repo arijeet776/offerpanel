@@ -365,16 +365,29 @@ async function trackerAttempts(upiRaw, cidRaw, limit) {
   }));
 }
 
+// Progress score of one attempt: PAID first, then more successful events, then "not rejected". Ties -> newest.
+const attemptScore = x => {
+  const evDone = x.goalsList.filter(g => g.goalName !== 'Cashback Payout' && g.status === 'SUCCESSFUL').length;
+  return (x.overallStatus === 'PAID' ? 1000 : 0) + evDone * 10 + (x.overallStatus === 'REJECTED' ? 0 : 5);
+};
+const bestIndex = list => list.reduce((bi, x, i) => (attemptScore(x) > attemptScore(list[bi]) ? i : bi), 0); // list is newest first, so '>' keeps the newest on a tie
+
 router.post('/tracker/status', rateLimit(30, 10 * 60e3), ah(async (req, res) => {
   const b = req.body || {};
-  const [a] = await trackerAttempts(b.upi, b.cid, 1);
-  if (!a) return res.json({ success: true, found: false });
-  res.json({ success: true, found: true, ...a });
+  // Only this campaign. Show the attempt with the most progress (not just the newest one), so a user who filled
+  // the form several times still sees the attempt where their events / payout actually arrived.
+  const list = await trackerAttempts(b.upi, b.cid, 50);
+  if (!list.length) return res.json({ success: true, found: false });
+  const bi = bestIndex(list);
+  res.json({ success: true, found: true, ...list[bi], attemptCount: list.length, isBest: true, isLatest: bi === 0 });
 }));
 
 router.post('/tracker/history', rateLimit(30, 10 * 60e3), ah(async (req, res) => {
-  // History spans every campaign this UPI has tried (newest first, latest 50).
-  const attempts = await trackerAttempts(req.body && req.body.upi, '', 50);
+  // Previous records of this UPI for ONE campaign (the tracker page's own offer), newest first, latest 50.
+  // Without a campaign id it still spans every campaign (kept for backward compatibility).
+  const b = req.body || {};
+  const attempts = await trackerAttempts(b.upi, b.cid, 50);
+  if (b.cid && attempts.length) { const bi = bestIndex(attempts); attempts.forEach((x, i) => { x.isLatest = i === 0; x.isBest = i === bi; }); }
   res.json({ success: true, found: attempts.length > 0, attempts });
 }));
 
