@@ -1,6 +1,7 @@
 const { sb } = require('../db');
 const { safeEq } = require('../auth');
 const U = require('../util');
+const { enforceCaps } = require('../caps');
 
 const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const CLK = /^CLK\d+$/i;
@@ -120,5 +121,7 @@ module.exports = U.ah(async (req, res) => {
     p_ref: ref, p_idx: idx, p_goal: names[idx - 1], p_net: seen.net, p_user: userAmt, p_refamt: refAmt, p_raw: safe
   });
   if (error) throw error;
+  // Event caps: if this event just filled its cap, the campaign pauses itself (the lead above is still recorded: the user did the work).
+  if (!(data && data.result === 'duplicate')) await enforceCaps(sb, camp, idx);
   return finish(data && data.result === 'duplicate' ? 'DUPLICATE' : idx === 1 && !ex ? 'OK' : 'OK_EVENT_ADDED');
 });

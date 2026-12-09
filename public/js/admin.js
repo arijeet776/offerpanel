@@ -78,7 +78,7 @@ const matchQ = (q, ...f) => !q || f.some(x => String(x || '').toLowerCase().incl
 
 // ---------- Campaigns ----------
 function evLine(c) {
-  return '<div class="small">' + (c.events || []).map(e => esc(e.name) + ' ' + inr(e.payout)).join(' · ') + '</div>';
+  return '<div class="small">' + (c.events || []).map(e => esc(e.name) + ' ' + inr(e.payout) + (Number(e.cap) > 0 ? ' <b' + (Number(e.done) >= Number(e.cap) ? ' style="color:#c0392b"' : '') + '>[' + (Number(e.done) || 0) + '/' + e.cap + ']</b>' : '')).join(' · ') + '</div>';
 }
 function renderCampaigns() {
   const q = $('q-camp').value;
@@ -88,7 +88,7 @@ function renderCampaigns() {
     const b = (v, t, cls) => '<button class="mini ' + (cls || '') + '" data-act="status" data-id="' + id + '" data-val="' + v + '">' + t + '</button>';
     const acts = st === 'ACTIVE' ? b('PAUSED', 'Pause') + b('ENDED', 'End', 'danger') : st === 'PAUSED' ? b('ACTIVE', 'Resume') + b('ENDED', 'End', 'danger') : b('ACTIVE', 'Start', 'ok');
     return '<tr><td>' + esc(c.campaign_name) + '<br><span class="mono">' + esc(c.platform) + ' · ' + id + '</span></td><td class="small">' + esc(c.instructions) + '</td><td class="amt">' + inr(c.total_payout) + evLine(c) +
-      '</td><td><span class="badge ' + statusClass(st) + '">' + esc(st) + '</span></td><td><div class="acts">' + acts + '<button class="mini ok" data-act="pb" data-id="' + id + '">Postback</button><button class="mini" data-act="edit" data-id="' + id + '">Edit</button><button class="mini danger" data-act="del" data-id="' + id + '">Delete</button></div></td></tr>';
+      '</td><td><span class="badge ' + statusClass(st) + '">' + esc(st) + '</span>' + (st === 'PAUSED' && c.paused_reason ? '<div class="small">' + esc(c.paused_reason) + '</div>' : '') + '</td><td><div class="acts">' + acts + '<button class="mini ok" data-act="pb" data-id="' + id + '">Postback</button><button class="mini" data-act="edit" data-id="' + id + '">Edit</button><button class="mini danger" data-act="del" data-id="' + id + '">Delete</button></div></td></tr>';
   }).join('') : '<tr><td colspan="5" class="empty">No campaigns found.</td></tr>';
 }
 $('q-camp').addEventListener('input', renderCampaigns);
@@ -113,7 +113,7 @@ async function delCampaign(id) {
 const LEGACY_MACRO = { OFFER18: 'aff_sub1,aff_sub2', TRACKIER: 'p2,source', TRACKIX: 'sub1,sub2', CUSTOM: 'p1' };
 const MAX_EVENTS = 20;
 $('f-events').innerHTML = Array.from({ length: MAX_EVENTS }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + (i ? ' Events' : ' Event') + '</option>').join('');
-function evRead() { return [...document.querySelectorAll('#f-evs .evrow')].map(r => { const p = r.querySelector('.ev-p'); return { name: r.querySelector('.ev-n').value, payout: p.disabled ? '0' : p.value }; }); }
+function evRead() { return [...document.querySelectorAll('#f-evs .evrow')].map(r => { const p = r.querySelector('.ev-p'); return { name: r.querySelector('.ev-n').value, payout: p.disabled ? '0' : p.value, cap: (r.querySelector('.ev-c') || {}).value || '' }; }); }
 function evTotal() { $('f-total').textContent = inr(evRead().reduce((s, e) => s + (Number(e.payout) || 0), 0)); }
 const evPayIdx = () => [...document.querySelectorAll('#f-evs .ev-r')].findIndex(x => x.checked);
 // Draws exactly n event rows and keeps what was typed. ONE row (the radio) carries the payout; the others are fixed at Rs0.
@@ -121,10 +121,11 @@ function evBuild(n, vals, pay) {
   const cur = vals || evRead();
   if (pay == null) { const k = evPayIdx(); pay = k >= 0 && k < n ? k : n - 1; }
   $('f-evs').innerHTML = Array.from({ length: n }, (_, i) => {
-    const v = cur[i] || { name: '', payout: '' }, on = i === pay;
+    const v = cur[i] || { name: '', payout: '', cap: '' }, on = i === pay;
     return '<div class="evrow grid2"><input class="ev-n" placeholder="Event ' + (i + 1) + ' name' + (i === 0 ? ' (e.g. Install)' : i === 1 ? ' (e.g. Registration)' : i === 2 ? ' (e.g. KYC)' : '') + '" value="' + esc(v.name) + '">' +
       '<div style="display:flex;gap:8px;align-items:center"><label style="margin:0;display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;text-transform:none;letter-spacing:0;font-weight:700"><input type="radio" class="ev-r" name="payev"' + (on ? ' checked' : '') + ' style="width:auto;margin:0"> pays</label>' +
-      (on ? '<input class="ev-p" type="number" min="0" step="any" placeholder="Payout ₹" value="' + esc(Number(v.payout) > 0 ? v.payout : '') + '">' : '<input class="ev-p" type="number" value="0" disabled style="opacity:.5">') + '</div></div>';
+      (on ? '<input class="ev-p" type="number" min="0" step="any" placeholder="Payout ₹" value="' + esc(Number(v.payout) > 0 ? v.payout : '') + '">' : '<input class="ev-p" type="number" value="0" disabled style="opacity:.5">') + '</div>' +
+      '<input class="ev-c" type="number" min="1" step="1" placeholder="Cap for this event (blank = no cap; campaign pauses when reached)" value="' + esc(Number(v.cap) > 0 ? v.cap : '') + '" style="grid-column:1/-1"></div>';
   }).join('');
   $('f-events').value = n; evTotal();
 }
@@ -155,7 +156,7 @@ function startForm(c) {
   $('f-macro').value = v.click_macro || (c ? LEGACY_MACRO[String(v.click_platform || 'CUSTOM').toUpperCase()] || 'p1' : '');
   const evs = c && v.events && v.events.length ? v.events : [{ name: c ? 'INSTALL' : '', payout: '' }];
   const payAt = evs.reduce((k, x, i) => Number(x.payout) > 0 ? i : k, evs.length - 1); // the event that pays (last one with a payout)
-  evBuild(evs.length, evs.map(x => ({ name: x.name, payout: c ? x.payout : '' })), payAt);
+  evBuild(evs.length, evs.map(x => ({ name: x.name, payout: c ? x.payout : '', cap: c ? x.cap : '' })), payAt);
   $('f-user').value = c && Number(v.user_default_payout) !== Number(v.total_payout) ? v.user_default_payout : '';
   $('f-rules').value = c ? (v.instructions || '') : ''; $('f-notes').value = v.notes || ''; $('f-logo').value = v.logo_url || '';
   const cf = c ? (v.collect_fields == null ? ['NAME', ...String(v.extra_fields_required || '').split(',').filter(Boolean)] : String(v.collect_fields).split(',')) : [];

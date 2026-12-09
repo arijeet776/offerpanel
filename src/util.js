@@ -85,7 +85,8 @@ function campEvents(c) {
   if (c && Array.isArray(c.events) && c.events.length)
     return c.events.slice(0, MAX_EVENTS).map((e, i) => ({
       name: clean(e && e.name) || (i === 0 ? 'INSTALL' : 'EVENT ' + (i + 1)),
-      payout: Math.round((Number(e && e.payout) || 0) * 100) / 100
+      payout: Math.round((Number(e && e.payout) || 0) * 100) / 100,
+      cap: Math.max(0, Math.floor(Number(e && e.cap) || 0))   // 0 = no cap
     }));
   const n = Math.min(3, Math.max(1, Number(c && c.total_events) || 1));
   const names = [c && c.goal_name_1, c && c.goal_name_2, c && c.goal_name_3];
@@ -93,7 +94,8 @@ function campEvents(c) {
   const legacy = pays.every(v => v == null); // made before event payouts existed: everything on event 1
   return names.slice(0, n).map((g, i) => ({
     name: clean(g) || (i === 0 ? 'INSTALL' : 'EVENT ' + (i + 1)),
-    payout: legacy ? (i === 0 ? Number(c && c.total_payout) || 0 : 0) : Number(pays[i]) || 0
+    payout: legacy ? (i === 0 ? Number(c && c.total_payout) || 0 : 0) : Number(pays[i]) || 0,
+    cap: 0
   }));
 }
 // Events a lead has achieved: [{no, name, at}]

@@ -528,3 +528,10 @@ alter table campaigns add column if not exists logo_shape text default 'CIRCLE';
 
 -- Where the round support button on the offer page opens (empty = no button), chosen per campaign
 alter table campaigns add column if not exists support_url text;
+
+
+-- =====================================================================
+-- v7: event caps (safe to re-run). Each event in campaigns.events can carry a "cap";
+-- when the number of leads that reached that event hits it, the server pauses the campaign and writes the reason here.
+-- =====================================================================
+alter table campaigns add column if not exists paused_reason text;

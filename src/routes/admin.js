@@ -3,6 +3,7 @@ const { sb, fetchAll } = require('../db');
 const { sign, safeEq, requireAdmin, rateLimit } = require('../auth');
 const sheets = require('../sheets');
 const U = require('../util');
+const { capHit, enforceCaps } = require('../caps');
 const { ah, HttpError } = U;
 
 const router = express.Router();
@@ -50,8 +51,10 @@ router.get('/data', ah(async (req, res) => {
   ]);
   const rm = Object.fromEntries(referrers.map(r => [r.ref_id, r]));
   const ci = await clickInfo(conversions.map(c => c.click_id)); // mobile / gmail the user gave on the offer page
+  const reached = {};                                           // campaign_id -> { eventNo: leads that reached it }
+  conversions.forEach(c => U.convEvents(c).forEach(e => { const m = reached[c.campaign_id] || (reached[c.campaign_id] = {}); m[e.no] = (m[e.no] || 0) + 1; }));
   res.json({
-    success: true, campaigns: campaigns.map(c => ({ ...c, events: U.campEvents(c) })), payments,
+    success: true, campaigns: campaigns.map(c => ({ ...c, events: U.campEvents(c).map((e, i) => ({ ...e, done: (reached[c.campaign_id] || {})[i + 1] || 0 })) })), payments,
     withdrawals: withdrawals.map(w => ({ ...w, ref_name: (rm[w.ref_id] || {}).name || w.name || '', ref_mobile: (rm[w.ref_id] || {}).mobile || '' })),
     links: links.map(l => ({ ...l, ref_name: (rm[l.ref_id] || {}).name || '', ref_mobile: (rm[l.ref_id] || {}).mobile || '' })),
     conversions: conversions.map(c => ({
@@ -199,7 +202,9 @@ function buildCampaign(b) {
     if (!g) throw new HttpError(400, 'Please enter a name for Event ' + (i + 1) + '.');
     const p = e.payout === '' || e.payout == null ? 0 : U.num(e.payout, NaN);
     if (!Number.isFinite(p) || p < 0) throw new HttpError(400, 'Payout for Event ' + (i + 1) + ' must be 0 or more.');
-    return { name: g, payout: Math.round(p * 100) / 100 };
+    const capRaw = e.cap === '' || e.cap == null ? 0 : Number(e.cap);
+    if (!Number.isInteger(capRaw) || capRaw < 0 || capRaw > 10000000) throw new HttpError(400, 'Cap for Event ' + (i + 1) + ' must be a whole number (leave blank for no cap).');
+    return { name: g, payout: Math.round(p * 100) / 100, cap: capRaw };   // cap 0 = no cap
   });
   // The admin picks the ONE event that pays (payout_event, 1-based). Every other event is Rs0: its postback only shows as successful.
   const pe = parseInt(b.payout_event, 10);
@@ -232,8 +237,8 @@ function buildCampaign(b) {
 }
 
 // If the newer columns (logo_shape, support_url) are not in the database yet, save everything else instead of failing.
-const noShape = row => { const { logo_shape, support_url, ...rest } = row; return rest; };
-const missingShape = e => !!e && /logo_shape|support_url/i.test(String(e.message || '') + String(e.details || ''));
+const noShape = row => { const { logo_shape, support_url, paused_reason, ...rest } = row; return rest; };
+const missingShape = e => !!e && /logo_shape|support_url|paused_reason/i.test(String(e.message || '') + String(e.details || ''));
 
 router.post('/campaigns', ah(async (req, res) => {
   const row = buildCampaign(req.body || {});
@@ -255,13 +260,23 @@ router.patch('/campaigns/:id', ah(async (req, res) => {
   else {
     const st = String(b.status || '').toUpperCase();
     if (!['ACTIVE', 'PAUSED', 'ENDED'].includes(st)) throw new HttpError(400, 'Invalid status.');
-    patch = { status: st };
+    if (st === 'ACTIVE') {   // do not restart a campaign whose cap is still full: it would only pause itself again
+      const { data: cur } = await sb.from('campaigns').select('*').eq('campaign_id', req.params.id).maybeSingle();
+      const hit = cur && await capHit(sb, cur);
+      if (hit) throw new HttpError(409, 'Cap is still full for "' + hit.name + '" (' + hit.count + '/' + hit.cap + '). Raise or remove that cap in Edit first, then resume.');
+    }
+    patch = { status: st, paused_reason: null };
   }
   let r = await sb.from('campaigns').update(patch).eq('campaign_id', req.params.id).select('campaign_id');
   if (missingShape(r.error)) r = await sb.from('campaigns').update(noShape(patch)).eq('campaign_id', req.params.id).select('campaign_id');
   const { data, error } = r;
   if (error) throw error;
   if (!data.length) throw new HttpError(404, 'Campaign not found.');
+  if (b.campaign_name !== undefined) {   // caps were edited: pause right away if a cap is already full
+    const { data: cur } = await sb.from('campaigns').select('*').eq('campaign_id', req.params.id).maybeSingle();
+    const hit = cur && await enforceCaps(sb, cur);
+    if (hit) return res.json({ success: true, message: 'Campaign updated, but it was paused: cap already reached for "' + hit.name + '" (' + hit.count + '/' + hit.cap + ').' });
+  }
   res.json({ success: true, message: 'Campaign updated.' });
 }));
 
