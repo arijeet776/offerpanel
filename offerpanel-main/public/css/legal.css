@@ -1,0 +1,52 @@
+/* Footer used on every public page + the layout of the legal pages. Uses the colour variables of brand.css / prelander.css. */
+.sfoot{margin:18px 0 2px;padding:14px 4px 0;text-align:center;font-size:11px;line-height:1.6;color:var(--mute,#4A5885);background:linear-gradient(90deg,transparent,rgba(10,26,92,.22),transparent) top/100% 1px no-repeat}
+.sf-wait{display:none}
+.sf-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;margin-bottom:9px}
+.sf-links a{color:var(--ink,#0A1A5C);font-weight:700;font-size:11px;text-decoration:none}.sf-links a:hover{text-decoration:underline}
+.sf-links i{font-style:normal;opacity:.5}
+.sf-sec{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 11px;border-radius:999px;background:var(--card2,#F1F8EE);border:1px solid rgba(63,138,18,.3);color:var(--green-d,#3F8A12);font-weight:700;font-size:10.5px;text-align:left}
+.sf-sec svg{flex:none}
+.sf-copy{margin:9px 0 0;font-size:10px;line-height:1.55;opacity:.92}.sf-copy a{color:inherit;font-weight:700;text-decoration:none}
+.si-missing{color:var(--rose,#D14343);font-weight:700;border-bottom:1px dashed var(--rose,#D14343)}
+.consent{margin:12px 2px 0;text-align:center;font-size:11px;line-height:1.55;color:var(--mute,#4A5885)}
+.consent a{color:var(--ink,#0A1A5C);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+
+/* ---- legal pages ---- */
+.lg-wrap{max-width:860px!important}
+.lg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+.lg-head img{display:block;height:52px;width:auto}
+.lg-back{font-size:12px;font-weight:700;color:var(--ink,#0A1A5C);text-decoration:none;padding:8px 14px;border:1.5px solid var(--ink,#0A1A5C);border-radius:999px;white-space:nowrap}
+.lg-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.lg-tabs a{font-size:12px;font-weight:700;color:var(--ink,#0A1A5C);text-decoration:none;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line,rgba(10,26,92,.22));background:rgba(255,255,255,.7)}
+.lg-tabs a.on{background:var(--ink,#0A1A5C);color:#fff;border-color:var(--ink,#0A1A5C)}
+.lg-card{background:var(--card,rgba(255,255,255,.94));border:2px solid var(--edge,#0A1A5C);border-radius:24px;padding:28px 26px;box-shadow:0 14px 40px rgba(10,26,92,.1);position:relative;overflow:hidden}
+.lg-card:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--sky,#0A9AF5) 0 33%,var(--green,#5DB32B) 33% 66%,var(--lime,#A8D000) 66% 100%)}
+.lg-card h1{font-size:25px;font-weight:800;line-height:1.25;margin:6px 0 4px;text-align:left}
+.lg-meta{font-size:12px;color:var(--mute,#4A5885);font-weight:600;margin-bottom:16px}
+.lg-note{margin:0 0 18px;padding:12px 14px;border-radius:14px;background:var(--card2,#F1F8EE);border:1px solid rgba(63,138,18,.35);font-size:13px;line-height:1.65;color:var(--ink,#0A1A5C)}
+.lg-toc{margin:0 0 20px;padding:12px 16px;border-radius:14px;border:1px solid var(--line,rgba(10,26,92,.22));columns:2;column-gap:26px;font-size:12.5px;line-height:1.9;list-style:none}
+.lg-toc a{color:var(--ink,#0A1A5C);text-decoration:none;font-weight:600}
+.lg-card section{margin-top:22px;scroll-margin-top:12px}
+.lg-card h2{font-size:16px;font-weight:800;margin:0 0 7px;color:var(--ink,#0A1A5C);text-align:left}
+.lg-card p,.lg-card li{font-size:13.5px;line-height:1.75;color:var(--ink3,#2B3A74);font-weight:500}
+.lg-card p{margin:0 0 9px}
+.lg-card ul,.lg-card ol{margin:0 0 9px;padding-left:22px}.lg-card li{margin-bottom:5px}
+.lg-card a{color:var(--ink,#0A1A5C);font-weight:700}
+.lg-card b{color:var(--ink,#0A1A5C)}
+.lg-steps{list-style:none;padding:0!important;counter-reset:s}
+.lg-steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:11px 13px;margin-bottom:8px;border:1px solid var(--line,rgba(10,26,92,.22));border-radius:14px;background:#fff}
+.lg-steps li:before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink,#0A1A5C);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.lg-id{display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--line,rgba(10,26,92,.22));border-radius:16px;overflow:hidden;margin:6px 0 12px}
+.lg-id dt,.lg-id dd{margin:0;padding:11px 14px;font-size:13px;line-height:1.6;border-bottom:1px solid rgba(10,26,92,.1)}
+.lg-id dt{font-weight:800;color:var(--ink,#0A1A5C);background:var(--card2,#F1F8EE)}.lg-id dd{color:var(--ink3,#2B3A74);font-weight:600;word-break:break-word}
+.lg-id dt:last-of-type,.lg-id dd:last-of-type{border-bottom:none}
+@media(max-width:600px){
+ .lg-card{padding:22px 16px;border-radius:20px}.lg-card h1{font-size:21px}.lg-toc{columns:1}.lg-head img{height:44px}
+ .lg-id{grid-template-columns:1fr}.lg-id dt{border-bottom:none;padding-bottom:2px}.lg-id dd{padding-top:2px}
+}
+
+/* Telegram support-bot button (offer page) */
+.sbot{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--sky,#0A9AF5),var(--ink,#0A1A5C));box-shadow:0 10px 26px rgba(10,26,92,.38),0 0 0 3px #fff}
+.sbot:before{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--sky,#0A9AF5);opacity:.5;animation:sbp 2.4s ease-out infinite}
+.sbot svg{margin-left:-2px}.sbot.sf-wait{display:none}
+@keyframes sbp{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.5);opacity:0}}
